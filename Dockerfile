@@ -20,5 +20,5 @@ WORKDIR /var/www/app
 COPY --chown=plotly:plotly ./app /var/www/app/
 
 EXPOSE 8050
-CMD ["gunicorn", "-b", "0.0.0.0:8050", "--reload", "app:server"]
+CMD ["gunicorn", "-b", "0.0.0.0:8050", "app:server"]
 #CMD ["/bin/bash"]
