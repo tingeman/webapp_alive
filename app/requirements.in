@@ -1,0 +1,21 @@
+# Direct dependencies of the app (the imports in app/*.py, plus the server). Edit here, then
+# run python scripts/compile_lock.py to regenerate the hash-locked requirements.txt (see
+# README.md, "Release"). The Dockerfile installs only requirements.txt.
+#
+# The first lock (2026.1) was compiled with --exclude-newer 2026-06-29: the versions pip would
+# have installed when the production image was last built from the then unpinned list (the
+# build date is not recorded; the launch playbook was last changed on 2026-06-28), and the
+# same versions as webapp_nuki 2026.1.
+# The lower bounds are those versions, the upper bounds the next major.
+#
+# Dropped from the old unpinned list (not imported by the app): chardet, ipdb, ipython, lxml,
+# matplotlib-inline, numexpr. numpy comes with pandas.
+dash>=4.3,<5
+dash-bootstrap-components>=2.0,<3
+flask>=3.1,<4
+werkzeug>=3.1,<4
+plotly>=6.8,<7
+pandas>=3.0,<4
+python-dateutil>=2.9,<3
+requests>=2.34,<3
+gunicorn>=26,<27
