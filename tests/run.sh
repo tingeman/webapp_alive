@@ -13,7 +13,7 @@
 # * image: the user is plotly (uid and gid 30000), there is no sudo, the command is gunicorn
 #   without --reload, there is a HEALTHCHECK, and pip check passes.
 # * smoke: the image is started with its own command on a private --internal network, with
-#   an EMPTY temporary folder mounted at /web_data (writable for uid 30000, as on the host).
+#   an EMPTY named volume mounted at /web_data (writable for uid 30000, as on the host).
 #   It must become healthy (its own HEALTHCHECK) and answer 200 on /app/alive/ and the fixed
 #   text on /info. clients/send_alive.py then posts a message with a unique message id to
 #   http://<container>:8050 (its --url and --id options), and the message must be in the new
@@ -47,10 +47,10 @@ export MSYS_NO_PATHCONV=1
 PFX="alive-test-$$"
 NET="$PFX-net"
 APP="$PFX-app"
-T="$(mktemp -d "${TMPDIR:-/tmp}/alive-test.XXXXXX")"
-chmod 0755 "$T"
-mkdir "$T/web_data"
-chmod 0777 "$T/web_data"   # empty and writable for uid 30000, like the bind mount on the host
+# /web_data: a fresh named volume, empty and writable for uid 30000 (Docker copies the image's
+# /web_data owner into it), like the bind mount on the host. Not a host folder: SQLite can't
+# write to a Windows-folder bind mount under Docker Desktop (VMM engine), found 2026-12-11.
+VOL="$PFX-data"
 
 # Host path for a bind mount: unchanged on Linux/WSL, C:/... form under Git Bash
 hp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
@@ -63,7 +63,7 @@ cleanup() {
   # shellcheck disable=SC2086  # word splitting of the id list is intended
   [ -z "$ids" ] || docker rm -f $ids >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
-  [ ! -d "$T" ] || rm -rf "$T" 2>/dev/null || echo "WARNING: could not remove $T" >&2
+  docker volume rm "$VOL" >/dev/null 2>&1 || true
   exit "$rc"
 }
 trap cleanup EXIT
@@ -137,7 +137,7 @@ t_image_runtime() {
 SMOKE_OK=0
 start_app() {
   docker network create --internal "$NET" >/dev/null || return 1
-  docker run -d --name "$APP" --network "$NET" -v "$(hp "$T/web_data"):/web_data" "$IMAGE" >/dev/null || return 1
+  docker run -d --name "$APP" --network "$NET" -v "$VOL:/web_data" "$IMAGE" >/dev/null || return 1
   local n=180 status   # 90 s
   while [ "$n" -gt 0 ]; do
     status="$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$APP" 2>/dev/null || echo "gone")"
@@ -155,7 +155,9 @@ start_app() {
 
 t_healthy() {
   [ "$SMOKE_OK" -eq 1 ] || fail_t "$START_OUT"
-  [ -z "$(ls -A "$T/web_data")" ] || fail_t "/web_data not empty after start: $(ls -A "$T/web_data")"
+  local listing
+  listing="$(docker exec "$APP" ls -A /web_data 2>&1)"
+  [ -z "$listing" ] || fail_t "/web_data not empty after start: $listing"
 }
 
 t_page() {
@@ -193,7 +195,7 @@ t_client_post() {
     -v "$(hp "$REPO_DIR/clients"):/clients:ro" -v "$(hp "$TESTS_DIR/client_stubs"):/stubs:ro" \
     "$IMAGE" python /clients/send_alive.py -t -v -m "$MSG" --url "http://$APP:8050" --id "$MID" 2>&1)"
   contains "send_alive.py output" "$out" "Data submitted successfully"
-  [ -f "$T/web_data/alive_info.db" ] || fail_t "no alive_info.db in the mounted /web_data"
+  docker exec "$APP" test -f /web_data/alive_info.db || fail_t "no alive_info.db in /web_data"
   rows="$(docker exec -i "$APP" python - "$MID" <<'PY'
 import sqlite3, sys
 c = sqlite3.connect('file:/web_data/alive_info.db?mode=ro', uri=True)
