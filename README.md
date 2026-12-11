@@ -46,6 +46,15 @@ and the page's table. No network access, no secrets; everything is removed after
 
 - Direct dependencies: `app/requirements.in`. Lock: `app/requirements.txt`, all transitive
   packages with hashes; the Dockerfile installs it with `pip install --require-hashes`.
+- The lock holds the versions that ran in production on 2026-12-11 (pip freeze of the
+  running container, Python 3.12.11), kept in `app/constraints-production-2025.txt`, so
+  the first release behaves as before. Recompile it with
+  `python scripts/compile_lock.py --constraints app/constraints-production-2025.txt`;
+  the lock must equal that file.
+- Upgrading (dash 4, pandas 3, gunicorn 26, ...) is a separate, deliberate release: raise the
+  bounds in `requirements.in`, compile with `--upgrade --exclude-newer <date>` (the
+  constraints file is not used then), run `tests/run.sh`, check the app, tag a new version.
+  Then delete the constraints file or keep it as the record of the old versions.
 - Compile the lock after editing `requirements.in` (needs Docker and Python 3.8+; uv runs in
   a container of the pinned Python image, versions from `compose.pins.env`):
 

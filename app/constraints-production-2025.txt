@@ -1,0 +1,36 @@
+# Versions running in production: source = pip freeze of the running webapp_alive container on
+# sus-parcweb01, 2026-12-11 (Python 3.12.11). Only the packages that are in the lock
+# (app/requirements.txt); ipdb, ipython and its dependencies, lxml, numexpr and chardet were
+# installed there but are not imported by the app and stay out.
+# Used as: python scripts/compile_lock.py --constraints app/constraints-production-2025.txt
+# The lock then holds exactly these versions (see app/requirements.in and README.md, "Release").
+blinker==1.9.0
+certifi==2025.7.14
+charset-normalizer==3.4.2
+click==8.2.1
+dash==3.1.1
+dash-bootstrap-components==2.0.3
+flask==3.1.1
+gunicorn==23.0.0
+idna==3.10
+importlib-metadata==8.7.0
+itsdangerous==2.2.0
+jinja2==3.1.6
+markupsafe==3.0.2
+narwhals==2.0.1
+nest-asyncio==1.6.0
+numpy==2.3.2
+packaging==25.0
+pandas==2.3.1
+plotly==6.2.0
+python-dateutil==2.9.0.post0
+pytz==2025.2
+requests==2.32.4
+retrying==1.4.1
+setuptools==80.9.0
+six==1.17.0
+typing-extensions==4.14.1
+tzdata==2025.2
+urllib3==2.5.0
+werkzeug==3.1.3
+zipp==3.23.0
