@@ -1,9 +1,9 @@
 # webapp_alive
 
 A small Dash/Flask app that stores "alive" messages posted to `/submit_data` in the SQLite
-database `/web_data/alive_info.db` and lists them on the page `/app/alive/`. Deployed on the
-DTU SUS web server by the infrastructure repository `dtu_sus_web_server`
-(`docker/compose_alive.yml`, `ansible/playbook_install_webapp_alive.yml`).
+database `/web_data/alive_info.db` and lists them on the page `/app/alive/`. It ran on the
+DTU SUS web server until 2026-12-11, deployed by the infrastructure repository; it is
+retired there now. How to install it again: [DEPLOY.md](DEPLOY.md).
 
 - `app/`: the app (`app.py`; `index.py`, `init_db.py`, `get_unique_server_ips.py` and
   `schema.sql` are old helpers, not used by the image). `app/read_me.txt` is an old note.
@@ -17,17 +17,12 @@ DTU SUS web server by the infrastructure repository `dtu_sus_web_server`
 
 ## Release
 
-Releases are built from a tag by `scripts/build_image.sh` of `dtu_sus_web_server`, in WSL,
-from that repository's root:
-
-```bash
-bash scripts/build_image.sh webapp_alive https://github.com/tingeman/webapp_alive.git 2026.1
-```
-
-It clones the tag, runs a plain `docker build`, then `bash tests/run.sh <image>` in the
+Releases are built from a tag by the build script of the infrastructure repository. It
+clones the tag, runs a plain `docker build`, then `bash tests/run.sh <image>` in the
 checkout, and writes the release bundle only if the tests pass. Tags are CalVer:
-`<year>.<n>` (`2026.1`, `2026.2`, ...). The version and the bundle's sha256 then go into
-`ansible/vars/releases.yml` of `dtu_sus_web_server`, which deploys the bundle.
+`<year>.<n>` (`2026.1`, `2026.2`, ...). The version and the bundle's sha256 are then
+recorded in the infrastructure repository, which deploys the bundle. See
+[DEPLOY.md](DEPLOY.md), "Building an image", for the generic steps.
 
 ### Build and test locally
 

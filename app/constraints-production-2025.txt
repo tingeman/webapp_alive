@@ -1,5 +1,5 @@
 # Versions running in production: source = pip freeze of the running webapp_alive container on
-# sus-parcweb01, 2026-12-11 (Python 3.12.11). Only the packages that are in the lock
+# the web server, 2026-12-11 (Python 3.12.11). Only the packages that are in the lock
 # (app/requirements.txt); ipdb, ipython and its dependencies, lxml, numexpr and chardet were
 # installed there but are not imported by the app and stay out.
 # Used as: python scripts/compile_lock.py --constraints app/constraints-production-2025.txt

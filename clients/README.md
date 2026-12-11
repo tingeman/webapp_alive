@@ -6,11 +6,10 @@ messages are listed on the page `/app/alive/`.
 ## History
 
 - The script lived in the infrastructure repository of the DTU SUS web server
-  (`dtu_sus_web_server`, file `send_alive.py` in its root) and ran from cron on the web server
-  `sus-parcweb01` itself. It posted to the host port `127.0.0.1:8050`, which the old compose
+  (file `send_alive.py` in its root) and ran from cron on the web server itself. It posted to the host port `127.0.0.1:8050`, which the old compose
   project published for the alive container. (The page itself is titled "Alive messages
   from RPi control boxes"; whatever runs on those boxes is not part of this repository.)
-- In 2026 (milestone M6 of `dtu_sus_web_server`) the app was moved to the standard release
+- In 2026 (a refactoring of the infrastructure repository) the app was moved to the standard release
   path and the host port 8050 was removed: the app is now only reachable on the Docker
   network (`webapp_alive:8050`), and nginx forwards only `/app/alive/` to it, not
   `/submit_data`. The script was moved here, unchanged except for the options below, and is
@@ -56,15 +55,15 @@ is imported but not used).
 
 ## Running it on the web server again
 
-Neither way is set up. Both need a change in `dtu_sus_web_server` (deployed with its
-playbooks) and the fix of the message id above, or the runs will not be stored.
+Neither way is set up. Both need a change in the infrastructure repository (deployed
+with its playbooks) and the fix of the message id above, or the runs will not be stored.
 
 `/submit_data` has **no authentication**: anyone who can reach it can write to the
 database. Never publish it on a public address, and never add an nginx location for it
 without an address allowlist.
 
-**(a) cron on the host plus a loopback-only port.** In the web server's `compose_alive.yml`
-add to the `webapp_alive` service
+**(a) cron on the host plus a loopback-only port.** In the app's compose file
+([DEPLOY.md](../DEPLOY.md), section 4) add to the `webapp_alive` service
 
 ```yaml
     ports:
@@ -75,14 +74,14 @@ so the port is reachable from the host only, then install the script and its pac
 virtualenv on the host and add a cron entry, e.g.
 
 ```cron
-*/30 * * * * /opt/send_alive/venv/bin/python /opt/send_alive/send_alive.py -a --id "$(hostname)-$(date -u +\%Y\%m\%dT\%H\%M\%SZ)"
+*/30 * * * * /path/to/send_alive/venv/bin/python /path/to/send_alive/send_alive.py -a --id "$(hostname)-$(date -u +\%Y\%m\%dT\%H\%M\%SZ)"
 ```
 
 This is closest to the old setup, but brings back a host port and a script outside the
 release path.
 
 **(b) a small container on the proxy network.** A container (or a scheduled `docker run`)
-of an image with Python and the three packages, on the network `docker_default`, running
+of an image with Python and the three packages, on the reverse proxy's network, running
 `send_alive.py --url http://webapp_alive:8050 --id <unique id>` on a schedule. No host port
 is needed. Note that `public_ip` and `eth0_addr` then describe the container's view
 (the host's public address, the container's own address), and `client` is the container's
