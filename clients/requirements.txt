@@ -1,0 +1,5 @@
+# Packages of clients/send_alive.py (not of the app image). netifaces is imported but not
+# used; ipdb is only needed to debug a failed submit with -v and is not listed.
+requests
+netifaces
+pytz
